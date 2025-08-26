@@ -4,6 +4,7 @@ db/test.db
 
 # Dependencies
 node_modules
+Instructions.md
 
 # Enviromenment
 .env

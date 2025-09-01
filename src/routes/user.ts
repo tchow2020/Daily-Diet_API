@@ -14,16 +14,6 @@ export async function userRoutes(app: FastifyInstance) {
 
         let sessionId = request.cookies.sessionId as string
 
-        // if (!sessionId) {
-        //     sessionId = randomUUID()
-
-        //     reply.cookie('sessionId', sessionId, {
-        //         path: '/users',
-        //         maxAge: 60 * 60 * 24 * 7 // 7 days
-        //     })
-        // }
-
-
         if (sessionId || !sessionId) {
             sessionId = randomUUID()
 

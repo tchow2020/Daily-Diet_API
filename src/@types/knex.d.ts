@@ -13,7 +13,7 @@ declare module 'knex/types/tables' {
             user_id: string,
             name: string,
             description: string,
-            date_time: string,
+            date_time: Date,
             is_on_diet: boolean
         }
     }

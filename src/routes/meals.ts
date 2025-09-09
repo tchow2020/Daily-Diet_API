@@ -4,7 +4,7 @@ import { knex } from "../database";
 import { checkSessionIdExists } from "../middlewares/checkSessionIdExists";
 import { randomUUID } from "crypto";
 
-export async function mealsRoutes (app: FastifyInstance) {
+export async function mealsRoutes(app: FastifyInstance) {
     app.post('/create', {
         preHandler: [checkSessionIdExists]
     }, async (request, reply) => {
@@ -12,7 +12,7 @@ export async function mealsRoutes (app: FastifyInstance) {
         const createMealSchema = z.object({
             name: z.string(),
             description: z.string(),
-            dateTime: z.string(),
+            dateTime: z.coerce.date(),
             is_on_diet: z.boolean()
         })
 
@@ -21,8 +21,8 @@ export async function mealsRoutes (app: FastifyInstance) {
         const { sessionId } = request.cookies
 
         const user = await knex('users')
-        .where('session_id', sessionId)
-        .first()
+            .where('session_id', sessionId)
+            .first()
 
         if (!user) {
             return reply.status(404).send("User not found")
@@ -30,7 +30,7 @@ export async function mealsRoutes (app: FastifyInstance) {
 
         await knex('meals').insert({
             id: randomUUID(),
-            name, 
+            name,
             user_id: user.id,
             description,
             date_time: dateTime,
@@ -42,13 +42,13 @@ export async function mealsRoutes (app: FastifyInstance) {
 
     app.get('/getAll', {
         preHandler: [checkSessionIdExists]
-    } , async (request, reply) => {
+    }, async (request, reply) => {
 
         const { sessionId } = request.cookies
 
         const user = await knex('users')
-        .where('session_id', sessionId)
-        .first()
+            .where('session_id', sessionId)
+            .first()
 
         const meals = await knex('meals').where('user_id', user?.id)
 
@@ -68,14 +68,52 @@ export async function mealsRoutes (app: FastifyInstance) {
         const { sessionId } = request.cookies
 
         const user = await knex('users')
-        .where('session_id', sessionId)
-        .first()
+            .where('session_id', sessionId)
+            .first()
 
         const meal = await knex('meals')
-        .where('user_id', user?.id)
-        .where('id', id)
+            .where('user_id', user?.id)
+            .where('id', id)
 
         return reply.status(200).send(meal)
+    })
+
+    app.get('/metrics', {
+        preHandler: [checkSessionIdExists]
+    }, async (request, reply) => {
+        const { sessionId } = request.cookies
+
+        const user = await knex('users')
+            .where('session_id', sessionId)
+            .first()
+
+        const registredMealsTotal = await knex('meals')
+            .where('user_id', user?.id)
+            .orderBy('date_time', 'asc')
+
+        if (!registredMealsTotal) {
+            return reply.status(404).send({ Response: 'No meals found for this user!' })
+        }
+
+        const mealsOnDiet = await knex('meals')
+            .where('user_id', user?.id)
+            .andWhere('is_on_diet', true)
+            .count('id', { as: 'meals_on_diet' })
+
+        const mealsOffDiet = await knex('meals')
+            .where('user_id', user?.id)
+            .andWhere('is_on_diet', false)
+            .count('id', { as: 'meals_off_diet' })
+
+
+        // const bestSequenceMealsOnDiet = await registredMealsTotal.reduce(
+        //     (acc, meal) => {
+        //         if (meal.is_on_diet) {
+        //             acc.currentSequence += 1
+        //         }
+        //     })
+
+        console.log()
     })
 
     app.put('/update/:id', {
@@ -85,19 +123,19 @@ export async function mealsRoutes (app: FastifyInstance) {
         const mealIdSchema = z.object({
             id: z.uuid()
         })
-        
+
         const updateMealSchema = z.object({
-          name: z.string().optional(),
-          description: z.string().optional(),
-          date_time: z.string().optional(),
-          is_on_diet: z.boolean().optional()
+            name: z.string().optional(),
+            description: z.string().optional(),
+            date_time: z.string().optional(),
+            is_on_diet: z.boolean().optional()
         })
 
-        const {id} = mealIdSchema.parse(request.params)
+        const { id } = mealIdSchema.parse(request.params)
 
-        if(!id) {
-            return reply.status(400).send({Response: 'Meal ID not provided!'})
-        } 
+        if (!id) {
+            return reply.status(400).send({ Response: 'Meal ID not provided!' })
+        }
 
         const { name, description, date_time, is_on_diet } = updateMealSchema.parse(request.body)
 
@@ -110,19 +148,19 @@ export async function mealsRoutes (app: FastifyInstance) {
         const { sessionId } = request.cookies
 
         const user = await knex('users')
-        .where('session_id', sessionId)
-        .first()
+            .where('session_id', sessionId)
+            .first()
 
         const verifyIfMealsAreTheUser = await knex('meals')
-        .where('id', id)
-        .where('user_id', user?.id)
-        .first()
+            .where('id', id)
+            .where('user_id', user?.id)
+            .first()
 
-        if(!verifyIfMealsAreTheUser) {
+        if (!verifyIfMealsAreTheUser) {
             return reply.status(401).send()
         }
- 
-        // await knex('meals').where('id', id).update(dataToUpdate)
+
+        await knex('meals').where('id', id).update(dataToUpdate)
 
         return reply.status(200).send()
     })
@@ -140,15 +178,15 @@ export async function mealsRoutes (app: FastifyInstance) {
         const { sessionId } = request.cookies
 
         const user = await knex('users')
-        .where('session_id', sessionId)
-        .first()
+            .where('session_id', sessionId)
+            .first()
 
         const verifyIfMealsAreTheUser = await knex('meals')
-        .where('id', id)
-        .where('user_id', user?.id)
-        .first()
+            .where('id', id)
+            .where('user_id', user?.id)
+            .first()
 
-        if(!verifyIfMealsAreTheUser) {
+        if (!verifyIfMealsAreTheUser) {
             return reply.status(401).send()
         }
 
@@ -157,6 +195,6 @@ export async function mealsRoutes (app: FastifyInstance) {
         return reply.status(200).send({
             message: 'Meal deleted successfully'
         })
-          
+
     })
 }

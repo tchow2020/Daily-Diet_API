@@ -12,11 +12,11 @@ export async function mealsRoutes(app: FastifyInstance) {
         const createMealSchema = z.object({
             name: z.string(),
             description: z.string(),
-            dateTime: z.coerce.date(),
+            date: z.string(),
             is_on_diet: z.boolean()
         })
 
-        const { name, description, dateTime, is_on_diet } = createMealSchema.parse(request.body)
+        const { name, description, date, is_on_diet } = createMealSchema.parse(request.body)
 
         const { sessionId } = request.cookies
 
@@ -33,8 +33,9 @@ export async function mealsRoutes(app: FastifyInstance) {
             name,
             user_id: user.id,
             description,
-            date_time: dateTime,
-            is_on_diet
+            date: date,
+            is_on_diet,
+            created_at: knex.fn.now(),
         })
 
         return reply.status(201).send()
@@ -89,7 +90,7 @@ export async function mealsRoutes(app: FastifyInstance) {
 
         const registredMealsTotal = await knex('meals')
             .where('user_id', user?.id)
-            .orderBy('date_time', 'asc')
+            .orderBy('date', 'asc')
 
         if (!registredMealsTotal) {
             return reply.status(404).send({ Response: 'No meals found for this user!' })
@@ -105,15 +106,26 @@ export async function mealsRoutes(app: FastifyInstance) {
             .andWhere('is_on_diet', false)
             .count('id', { as: 'meals_off_diet' })
 
+        let bestSequence = 0
+        let currentSequence = 0
 
-        // const bestSequenceMealsOnDiet = await registredMealsTotal.reduce(
-        //     (acc, meal) => {
-        //         if (meal.is_on_diet) {
-        //             acc.currentSequence += 1
-        //         }
-        //     })
+        for (const meal of registredMealsTotal) {
+            if (meal.is_on_diet) {
+                currentSequence += 1
+                if (currentSequence > bestSequence) {
+                    bestSequence = currentSequence
+                }
+            } else {
+                currentSequence = 0
+            }
+        }
 
-        console.log()
+        return reply.status(200).send({
+            total_meals: registredMealsTotal.length,
+            meals_on_diet: mealsOnDiet[0]?.meals_on_diet ?? 0,
+            meals_off_diet: mealsOffDiet[0]?.meals_off_diet ?? 0,
+            best_sequence: bestSequence
+        })
     })
 
     app.put('/update/:id', {
@@ -127,9 +139,13 @@ export async function mealsRoutes(app: FastifyInstance) {
         const updateMealSchema = z.object({
             name: z.string().optional(),
             description: z.string().optional(),
-            date_time: z.string().optional(),
+            date: z.string().optional(),
             is_on_diet: z.boolean().optional()
         })
+
+        if (!request.body) {
+            return reply.status(400).send({ Response: 'No data provided to update!' })
+        }
 
         const { id } = mealIdSchema.parse(request.params)
 
@@ -137,12 +153,12 @@ export async function mealsRoutes(app: FastifyInstance) {
             return reply.status(400).send({ Response: 'Meal ID not provided!' })
         }
 
-        const { name, description, date_time, is_on_diet } = updateMealSchema.parse(request.body)
+        const { name, description, date, is_on_diet } = updateMealSchema.parse(request.body)
 
         const dataToUpdate: any = {}
         if (name !== undefined) dataToUpdate.name = name
         if (description !== undefined) dataToUpdate.description = description
-        if (date_time !== undefined) dataToUpdate.date_time = date_time
+        if (date !== undefined) dataToUpdate.date = date
         if (is_on_diet !== undefined) dataToUpdate.is_on_diet = is_on_diet
 
         const { sessionId } = request.cookies
@@ -160,7 +176,11 @@ export async function mealsRoutes(app: FastifyInstance) {
             return reply.status(401).send()
         }
 
-        await knex('meals').where('id', id).update(dataToUpdate)
+        await knex('meals').where('id', id)
+            .update({
+                ...dataToUpdate,
+                updated_at: knex.fn.now()
+            })
 
         return reply.status(200).send()
     })

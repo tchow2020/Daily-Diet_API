@@ -1,12 +1,10 @@
 import { randomUUID } from "crypto";
 import type { FastifyInstance } from "fastify";
 import { knex } from "../database";
-import z, { email } from "zod";
-import { create } from "domain";
+import z from "zod";
 
 export async function userRoutes(app: FastifyInstance) {
     app.post('/create', async (request, reply) => {
-
         const createUserSchema = z.object({
             name: z.string(),
             email: z.email()
@@ -47,7 +45,6 @@ export async function userRoutes(app: FastifyInstance) {
     })
 
     app.put('/update/:id', async (request, reply) => {
-
         const getUserIdSchema = z.object({
             id: z.uuid()
         })
@@ -76,7 +73,6 @@ export async function userRoutes(app: FastifyInstance) {
     })
 
     app.delete('/delete/:id', async (request, reply) => {
-
         const getUserIdSchema = z.object({
             id: z.uuid()
         })

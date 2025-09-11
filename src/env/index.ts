@@ -9,7 +9,7 @@ if (process.env.NODE_ENV === 'test') {
 
 const envSchema = z.object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('production'),
-    DATABASE_CLIENT: z.enum(['sqlite', 'pg']),
+    DATABASE_CLIENT: z.enum(['sqlite3', 'pg']),
     PORT: z.coerce.number().default(6666),
     DATABASE_URL: z.string()
 })

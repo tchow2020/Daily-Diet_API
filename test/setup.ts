@@ -1,7 +1,7 @@
 import { beforeEach } from 'vitest';
-import { knex } from '../src/database';
+import { execSync } from "node:child_process";
 
 beforeEach(async () => {
-    await knex.migrate.rollback(undefined, true);
-    await knex.migrate.latest();
+    execSync('pnpm knex migrate:rollback --all')
+    execSync('pnpm knex migrate:latest')
 });

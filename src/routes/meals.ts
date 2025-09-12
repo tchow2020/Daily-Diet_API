@@ -182,7 +182,9 @@ export async function mealsRoutes(app: FastifyInstance) {
                 updated_at: knex.fn.now()
             })
 
-        return reply.status(200).send()
+        return reply.status(200).send({
+            Response: 'Meal updated successfully!'
+        })
     })
 
     app.delete('/delete/:id', {
@@ -213,7 +215,7 @@ export async function mealsRoutes(app: FastifyInstance) {
         await knex('meals').where('id', id).delete()
 
         return reply.status(200).send({
-            message: 'Meal deleted successfully'
+            Response: 'Meal deleted successfully!'
         })
 
     })

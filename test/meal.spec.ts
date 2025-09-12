@@ -12,7 +12,7 @@ describe('Meal routes', () => {
         await app.close()
     })
 
-    it('shoud be able to crate a new meal', async () => {
+    it('should be able to create a new meal', async () => {
         const createUser = await request(app.server)
             .post('/users/create')
             .send({
@@ -33,7 +33,7 @@ describe('Meal routes', () => {
             .expect(201)
     })
 
-    it('shoud be able to get all meals by user', async () => {
+    it('should be able to get all meals by user', async () => {
         const createUser = await request(app.server)
             .post('/users/create')
             .send({
@@ -77,7 +77,7 @@ describe('Meal routes', () => {
         expect(getAllMealsOfUser.body[1].name).toEqual('MacDonalds')
     })
 
-    it('shoud be able to get a meal by id', async () => {
+    it('should be able to get a meal by id', async () => {
         const createUser = await request(app.server)
             .post('/users/create')
             .send({
@@ -111,5 +111,143 @@ describe('Meal routes', () => {
         expect(getMealById.body[0].name).toEqual('Morango')
         expect(getMealById.body[0].description).toEqual('Delicious meal')
         expect(getMealById.body[0].is_on_diet).toEqual(1)
+    })
+
+    it('should be able to update a meal by id', async () => {
+        const createUser = await request(app.server)
+            .post('/users/create')
+            .send({
+                name: 'Mark 1',
+                email: 'ironMan@outlook.com'
+            })
+            .expect(201)
+
+        const cookies = createUser.get('Set-Cookie') as string[]
+
+        await request(app.server)
+            .post('/meals/create')
+            .set('Cookie', cookies)
+            .send({
+                name: 'Morando',
+                description: 'Delicious meal',
+                date: '2025-9-10',
+                is_on_diet: true
+            })
+            .expect(201)
+
+        const meal = await knex('meals')
+            .where('name', 'Morando')
+            .first()
+
+        const updateUserMeal = await request(app.server)
+            .put(`/meals/update/${meal?.id}`)
+            .set('Cookie', cookies)
+            .send({
+                name: 'Macdonalds',
+                description: 'Very delicious meal',
+                is_on_diet: false
+            })
+            .expect(200)
+
+        expect(updateUserMeal.body).toEqual(
+            { Response: 'Meal updated successfully!' }
+        )
+    })
+
+    it('should be able to delete a meal by id', async () => {
+        const createUser = await request(app.server)
+            .post('/users/create')
+            .send({
+                name: 'Mark 1',
+                email: 'ironMan@outlook.com'
+            })
+            .expect(201)
+
+        const cookies = createUser.get('Set-Cookie') as string[]
+
+        await request(app.server)
+            .post('/meals/create')
+            .set('Cookie', cookies)
+            .send({
+                name: 'Morando',
+                description: 'Delicious meal',
+                date: '2025-9-10',
+                is_on_diet: true
+            })
+            .expect(201)
+
+        const meal = await knex('meals')
+            .where('name', 'Morando')
+            .first()
+
+        const deleteMeal = await request(app.server)
+            .delete(`/meals/delete/${meal?.id}`)
+            .set('Cookie', cookies)
+            .expect(200)
+
+        expect(deleteMeal.body).toEqual(
+            expect.objectContaining({
+                Response: 'Meal deleted successfully!'
+            })
+        )
+    })
+
+    it('should be able to get the meals metrics', async () => {
+        const createUser = await request(app.server)
+            .post('/users/create')
+            .send({
+                name: 'Mark 1',
+                email: 'ironMan@outlook.com'
+            })
+            .expect(201)
+
+        const cookies = createUser.get('Set-Cookie') as string[]
+
+        await request(app.server)
+            .post('/meals/create')
+            .set('Cookie', cookies)
+            .send({
+                name: 'Morando',
+                description: 'Delicious meal',
+                date: '2025-9-10',
+                is_on_diet: true
+            })
+            .expect(201)
+
+        await request(app.server)
+            .post('/meals/create')
+            .set('Cookie', cookies)
+            .send({
+                name: 'Maçã',
+                description: 'Delicious meal',
+                date: '2025-9-11',
+                is_on_diet: true
+            })
+            .expect(201)
+
+        await request(app.server)
+            .post('/meals/create')
+            .set('Cookie', cookies)
+            .send({
+                name: 'Macdonals',
+                description: 'Delicious meal',
+                date: '2025-9-13',
+                is_on_diet: false
+            })
+            .expect(201)
+
+        const metrics = await request(app.server)
+            .get('/meals/metrics')
+            .set('Cookie', cookies)
+            .expect(200)
+
+        expect(metrics.body).toEqual(
+            expect.objectContaining({
+                total_meals: 3,
+                meals_on_diet: 2,
+                meals_off_diet: 1,
+                best_sequence: 2
+            })
+        )
     })
 })

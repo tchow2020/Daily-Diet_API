@@ -3,7 +3,7 @@ import request from "supertest";
 import { app } from "../src/app";
 import { knex } from "../src/database";
 
-describe.skip('User routes', () => {
+describe('User routes', () => {
     beforeAll(async () => {
         await app.ready()
     })
